@@ -177,7 +177,7 @@ export function validateKidForm(
   }
 
   if (!allowed.genders.includes(input.gender)) errors.gender = "Pilih jenis kelamin yang valid.";
-  if (allowed.statuses.length > 0 && !allowed.statuses.includes(input.status)) errors.status = "Pilih status gizi yang valid.";
+  if (allowed.statuses.length > 0 && !allowed.statuses.includes(input.status ?? "")) errors.status = "Pilih status gizi yang valid.";
 
   if (!input.ageDisplay.trim()) {
     errors.ageDisplay = "Usia wajib diisi.";
