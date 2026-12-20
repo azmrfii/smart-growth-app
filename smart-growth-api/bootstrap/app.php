@@ -6,6 +6,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -35,6 +36,18 @@ return Application::configure(basePath: dirname(__DIR__))
                     'success' => false,
                     'message' => 'Sesi berakhir atau Anda belum login. Silakan login kembali.',
                 ], 401);
+            }
+        });
+
+        // [KEAMANAN] Terlalu banyak percobaan (throttle) -> 429 dengan keterangan waktu tunggu.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                $detik = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "Terlalu banyak percobaan login. Silakan tunggu {$detik} detik, lalu coba lagi.",
+                ], 429, $e->getHeaders());
             }
         });
     })->create();

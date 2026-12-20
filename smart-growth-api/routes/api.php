@@ -35,8 +35,8 @@ Route::get('/ping', function () {
     ]);
 });
 
-// FR-01 Login. Dibatasi 10 percobaan per menit per IP (mencegah tebak password).
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+// FR-01 Login. Dibatasi 3 percobaan per menit per IP (mencegah tebak password).
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:3,1');
 
 // Aktivasi akun via OTP email (publik; dibatasi agar OTP tidak bisa ditebak).
 Route::post('/activate', [AuthController::class, 'activate'])->middleware('throttle:10,1');

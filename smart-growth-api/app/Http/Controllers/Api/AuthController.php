@@ -64,7 +64,9 @@ class AuthController extends Controller
         // Token disimpan (dalam bentuk hash) di tabel personal_access_tokens,
         // lalu frontend mengirimnya di header "Authorization: Bearer <token>"
         // pada setiap request berikutnya.
-        $token = $user->createToken('smart-growth-frontend')->plainTextToken;
+        // Token otomatis kedaluwarsa 1 jam setelah login.
+        $expiresAt = now()->addHour();
+        $token = $user->createToken('smart-growth-frontend', ['*'], $expiresAt)->plainTextToken;
 
         // Audit Trail
         AuditLog::record(
@@ -82,6 +84,7 @@ class AuthController extends Controller
             'message' => 'Login berhasil!',
             'data' => [
                 'token' => $token,
+                'expires_at' => $expiresAt->toIso8601String(),
                 'user' => [
                     'id' => "usr-{$user->id_user}",
                     'id_user' => $user->id_user,

@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 
 import { ConfirmDialog, Modal } from "@/components/app-shell/Modal";
 import { useAppStore } from "@/lib/nutrition-store";
-import { SmartGrowthAPI } from "@/lib/api-client";
+import { apiRequest, SmartGrowthAPI } from "@/lib/api-client";
 import { FieldError, fieldProps } from "@/components/app-shell/FieldError";
 import { hasErrors, validateUserForm, type FieldErrors, type UserFields } from "@/lib/validation";
 
@@ -236,13 +236,23 @@ export default function KelolaPenggunaRoute() {
     setIsModalOpen(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!userToDelete) return;
-    const toDeleteId = userToDelete.id;
-    setUsers((prev) => prev.filter((u) => u.id !== toDeleteId));
-    SmartGrowthAPI.deleteUser(toDeleteId).catch(() => {});
-    notify("Pengguna Dihapus", `Pengguna ${userToDelete.name} telah dinonaktifkan dari sistem.`);
+    const target = userToDelete;
     setUserToDelete(null);
+
+    const res = await apiRequest<{ success: boolean; message?: string }>(`/users/${target.id}`, {
+      method: "DELETE",
+    });
+
+    // Ditolak backend (misalnya menghapus akun sendiri): tampilkan alasannya, data tidak dihapus.
+    if (!res.ok && res.status !== 0) {
+      notify("Gagal Menghapus", res.message);
+      return;
+    }
+
+    setUsers((prev) => prev.filter((u) => u.id !== target.id));
+    notify("Pengguna Dihapus", `Pengguna ${target.name} telah dinonaktifkan dari sistem.`);
   };
 
   return (

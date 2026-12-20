@@ -5,6 +5,7 @@ import { findUserByUsername } from "@/lib/users";
 export const AUTH_FAILED_MESSAGE = "Username atau password tidak valid. Silakan coba lagi.";
 
 const TOKEN_KEY = "smart_growth_token";
+const EXPIRES_KEY = "smart_growth_expires_at";
 
 export type LoginResult =
   | { status: "success"; user: UserSession }
@@ -19,7 +20,7 @@ export const AuthController = {
     });
 
     if (res.ok && res.data?.data) {
-      const { token, user } = res.data.data;
+      const { token, user, expires_at } = res.data.data;
       const session: UserSession = {
         id: user.id,
         username: user.username,
@@ -28,7 +29,7 @@ export const AuthController = {
         avatarInitials: user.avatarInitials,
         defaultPage: user.defaultPage,
       };
-      AuthController.initSession(session, token);
+      AuthController.initSession(session, token, expires_at);
       return { status: "success", user: session };
     }
 
@@ -62,9 +63,28 @@ export const AuthController = {
     return expectedPassword === inputPassword;
   },
 
-  initSession(user: UserSession, token?: string): void {
-    if (token && typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+  initSession(user: UserSession, token?: string, expiresAt?: string): void {
+    if (typeof window !== "undefined") {
+      if (token) localStorage.setItem(TOKEN_KEY, token);
+      // Simpan waktu kedaluwarsa sesi (dikirim backend, 1 jam setelah login).
+      if (expiresAt) localStorage.setItem(EXPIRES_KEY, expiresAt);
+      else localStorage.removeItem(EXPIRES_KEY);
+    }
     useAppStore.getState().login(user);
+  },
+
+  // Cek apakah sesi sudah lewat dari waktu kedaluwarsa.
+  isSessionExpired(): boolean {
+    if (typeof window === "undefined") return false;
+    const expiresAt = localStorage.getItem(EXPIRES_KEY);
+    if (!expiresAt) return false;
+    return Date.now() >= new Date(expiresAt).getTime();
+  },
+
+  // Akhiri sesi yang sudah kedaluwarsa (token di backend sudah tidak berlaku).
+  endExpiredSession(): void {
+    if (typeof window !== "undefined") localStorage.removeItem(EXPIRES_KEY);
+    useAppStore.getState().logout();
   },
 
   authFailed(): LoginResult {
@@ -80,6 +100,7 @@ export const AuthController = {
       await SmartGrowthAPI.logout();
     } catch {
     }
+    if (typeof window !== "undefined") localStorage.removeItem(EXPIRES_KEY);
     useAppStore.getState().logout();
   },
 

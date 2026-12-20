@@ -20,7 +20,7 @@ type NavItem = {
   roles: string[];
 };
 
-const ALL_NAV_ITEMS: NavItem[] = [
+export const ALL_NAV_ITEMS: NavItem[] = [
   {
     to: "/kelola-pengguna",
     label: "Kelola Pengguna",
